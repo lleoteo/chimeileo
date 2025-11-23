@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>敏捷思維導入教學行政研討會報名與儀表板</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS 變數定義，實現醫學專業配色 */
+        :root {
+            --color-primary: #004d80; /* 深藍色：專業、信任 */
+            --color-accent: #00a297; /* 湖水綠/青色：生命科學、數據、敏捷 */
+            --color-text: #333;
+            --color-light-bg: #f5f8fa;
+            --color-border: #ccd4db;
+            --color-dark-bg: #003355;
+            --color-red-danger: #d9534f;
+            --color-success: #28a745;
+        }
+
+        /* 全局樣式 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+
+        body {
+            background-color: var(--color-light-bg);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 750px;
+            width: 100%;
+            margin: 20px auto;
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+            z-index: 1; /* 確保內容在 Canvas 之上 */
+        }
+
+        /* 導航列 */
+        .nav-bar {
+            display: flex;
+            justify-content: space-around;
+            background-color: var(--color-dark-bg);
+            padding: 0;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .nav-button {
+            flex-grow: 1;
+            padding: 15px 0;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            cursor: pointer;
+            transition: background-color 0.3s, color 0.3s;
+            font-weight: 700;
+            border: none;
+            background: none;
+            font-size: 1.1em;
+            outline: none;
+        }
+
+        .nav-button:hover:not(.active) {
+            background-color: var(--color-primary);
+            color: white;
+        }
+
+        .nav-button.active {
+            background-color: var(--color-accent);
+            color: var(--color-dark-bg);
+            border-radius: 12px 12px 0 0;
+            box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2) inset;
+        }
+
+
+        /* Canvas 背景設定 */
+        #data-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            opacity: 0.08; /* 非常淡的專業紋理 */
+        }
+
+        /* 標題與活動資訊區塊 */
+        .info-header {
+            background-color: var(--color-dark-bg);
+            color: white;
+            padding: 30px 40px;
+            border-bottom: 5px solid var(--color-accent);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .form-view .info-header {
+            display: block;
+        }
+
+        .info-header h1 {
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .info-header p {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+
+        .activity-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+            font-size: 0.95em;
+            padding: 10px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* Unicode Icons */
+        .icon-date:before { content: "📅"; }
+        .icon-time:before { content: "🕒"; }
+        .icon-location:before { content: "📍"; }
+        .icon-duration:before { content: "⏱️"; }
+
+        .detail-item strong {
+            color: var(--color-accent);
+            font-weight: 400;
+            margin-right: 5px;
+        }
+        .detail-item span {
+            font-weight: 700;
+        }
+
+        /* 報名表單區塊 */
+        .form-section {
+            padding: 40px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-section h2 {
+            color: var(--color-primary);
+            font-size: 1.6em;
+            margin-bottom: 25px;
+            border-bottom: 2px solid var(--color-border);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 700;
+            color: var(--color-primary);
+            font-size: 0.95em;
+        }
+        
+        label.required:after {
+            content: '*';
+            color: var(--color-red-danger);
+            margin-left: 5px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            background-color: var(--color-light-bg);
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 3px rgba(0, 162, 151, 0.15);
+            outline: none;
+            background-color: white;
+        }
+
+        select {
+            appearance: none; 
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' fill='%23004d80'><polygon points='0,0 10,0 5,10'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 30px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Radio Group 點心選擇 */
+        .radio-group {
+            display: flex;
+            gap: 30px;
+            margin-top: 10px;
+        }
+
+        .radio-group input[type="radio"] {
+            margin-right: 8px;
+            transform: scale(1.1);
+            accent-color: var(--color-primary);
+        }
+
+        .radio-group label {
+            display: inline-flex;
+            align-items: center;
+            font-weight: 400;
+            color: var(--color-text);
+            cursor: pointer;
+            margin-bottom: 0;
+        }
+
+
+        /* 確認報名按鈕 */
+        .submit-button {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background-color: var(--color-accent);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.15em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            margin-top: 30px;
+        }
+
+        .submit-button:hover {
+            background-color: #00887e;
+            box-shadow: 0 4px 10px rgba(0, 162, 151, 0.3);
+        }
+        
+        .submit-button:active {
+            transform: translateY(1px);
+        }
+
+        /* 頁尾資訊 */
+        footer {
+            background-color: var(--color-light-bg);
+            border-top: 1px solid var(--color-border);
+            padding: 20px 40px;
+            font-size: 0.85em;
+            color: #666;
+            text-align: center;
+            border-radius: 0 0 12px 12px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 儀表板樣式 */
+        .dashboard-section {
+            padding: 40px;
+            z-index: 1;
+            position: relative;
+        }
+        .dashboard-section h2 {
+            color: var(--color-primary);
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            border-left: 5px solid var(--color-accent);
+            padding-left: 10px;
+        }
+        .summary-card {
+            background-color: var(--color-primary);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .summary-card .count {
+            font-size: 3em;
+            font-weight: 700;
+            color: var(--color-accent);
+            display: block;
+            line-height: 1;
+        }
+        .summary-card .label {
+            font-size: 1.1em;
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+
+        /* 圖表樣式 */
+        .chart-container {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            background-color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+        .chart-container h3 {
+            color: var(--color-primary);
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed var(--color-border);
+        }
+        .chart-bar-list {
+            list-style: none;
+            padding: 0;
+        }
+        .chart-bar-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.95em;
+        }
+        .chart-bar-label {
+            width: 120px;
+            flex-shrink: 0;
+            font-weight: 700;
+            color: var(--color-text);
+        }
+        .chart-bar-wrapper {
+            flex-grow: 1;
+            height: 25px;
+            background-color: var(--color-light-bg);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .chart-bar {
+            height: 100%;
+            background-color: var(--color-accent);
+            transition: width 1s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 5px;
+        }
+        .chart-bar-count {
+            color: var(--color-dark-bg);
+            font-weight: 700;
+            font-size: 0.85em;
+            text-shadow: 1px 1px 1px rgba(255, 255, 255, 0.5);
+        }
+
+        /* 響應式調整 */
+        @media (max-width: 600px) {
+            .container {
+                margin: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            body {
+                padding: 0;
+                align-items: flex-start;
+            }
+            .info-header, .form-section, .dashboard-section, footer {
+                padding: 25px 20px;
+            }
+            .activity-details {
+                grid-template-columns: 1fr;
+            }
+            .chart-bar-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .chart-bar-label {
+                width: 100%; /* 手機上標籤佔滿一行 */
+                margin-bottom: 5px;
+            }
+        }
+        
+        /* 視圖控制的 CSS */
+        .view-content {
+            display: none;
+        }
+        .view-content.active {
+            display: block;
+        }
+
+    </style>
+</head>
+<body class="form-view">
+    <div class="container">
+        <!-- 導航列 -->
+        <div class="nav-bar">
+            <button class="nav-button active" data-view="form" onclick="switchView('form')">報名表單</button>
+            <button class="nav-button" data-view="dashboard" onclick="switchView('dashboard')">報名現況儀表板</button>
+        </div>
+        
+        <!-- Canvas 元素用於繪製抽象的數據流動背景紋理 -->
+        <canvas id="data-canvas"></canvas>
+
+        <!-- 報名表單視圖 -->
+        <div id="form-content" class="view-content active">
+            <div class="info-header">
+                <h1>敏捷思維導入教學行政</h1>
+                <p>Hello World 2025 開發者大會心得分享暨實務研討會</p>
+                
+                <div class="activity-details">
+                    <div class="detail-item">
+                        <span class="icon-date"></span>
+                        <strong>日期:</strong>
+                        <span>2025 年 11 月 30 日 (日)</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="icon-time"></span>
+                        <strong>時間:</strong>
+                        <span>14:00 - 17:00</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="icon-location"></span>
+                        <strong>地點:</strong>
+                        <span>第五醫療大樓5F552會議室</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="icon-duration"></span>
+                        <strong>目的:</strong>
+                        <span>探討敏捷開發在教學行政的應用</span>
+                    </div>
+                </div>
+            </div>
+
+            <form id="registration-form" class="form-section">
+                <h2>線上報名</h2>
+
+                <div class="form-group">
+                    <label for="name" class="required">姓名</label>
+                    <input type="text" id="name" name="name" required placeholder="請輸入您的姓名">
+                </div>
+
+                <div class="form-group">
+                    <label for="email" class="required">電子郵件 (Email)</label>
+                    <input type="email" id="email" name="email" required placeholder="請輸入有效的Email地址 (聯繫用)">
+                </div>
+
+                <div class="form-group">
+                    <label for="title" class="required">職稱</label>
+                    <select id="title" name="title" required>
+                        <option value="">-- 請選擇您的職稱 --</option>
+                        <option value="醫師">醫師</option>
+                        <option value="護理師">護理師</option>
+                        <option value="醫事人員">醫事人員</option>
+                        <option value="行政人員">行政人員</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>是否需要茶水點心？</label>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="refreshments" value="yes" required checked> 是
+                        </label>
+                        <label>
+                            <input type="radio" name="refreshments" value="no"> 否
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="question">會前提問 (選填)</label>
+                    <textarea id="question" name="question" placeholder="您目前在行政工作上遇到的困難？或最想了解關於「敏捷」的哪個部分？"></textarea>
+                </div>
+                
+                <button type="submit" class="submit-button">確認報名</button>
+            </form>
+        </div>
+        
+        <!-- 儀表板視圖 -->
+        <div id="dashboard-content" class="view-content">
+            <div class="dashboard-section">
+                <h2>📊 報名現況儀表板</h2>
+                
+                <div id="loading-indicator" class="summary-card" style="background-color: #f0ad4e; margin-bottom: 30px;">
+                    <span class="label">載入數據中...</span>
+                </div>
+
+                <!-- 總人數卡片 -->
+                <div id="total-card" class="summary-card" style="display: none;">
+                    <span class="count" id="total-registrations">0</span>
+                    <span class="label">總報名人數</span>
+                </div>
+
+                <!-- 職稱分佈圖表 -->
+                <div id="titles-chart" class="chart-container" style="display: none;">
+                    <h3>👨‍⚕️ 職稱分佈 (專業類別)</h3>
+                    <ul class="chart-bar-list" id="titles-chart-list">
+                        <!-- Chart bars will be rendered here -->
+                    </ul>
+                </div>
+
+                <!-- 點心需求圖表 -->
+                <div id="refreshments-chart" class="chart-container" style="display: none;">
+                    <h3>☕️ 茶水點心需求</h3>
+                    <ul class="chart-bar-list" id="refreshments-chart-list">
+                        <!-- Chart bars will be rendered here -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- 頁尾資訊 -->
+        <footer>
+            <p>主辦單位：教學部 | 聯絡人：盧英云 (分機57425)</p>
+            <p style="margin-top: 5px;">本報名資料僅供本次研討會聯繫與餐點統計使用。</p>
+        </footer>
+    </div>
+
+    <script>
+        // 🚀 Google Apps Script Web App 網址 (已更新為最新提供的值)
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwC_Lcdzbs7iwjWUdoFLwjhQzNxkV94gj46igh1U3r5KdZ3VHf1Snl9QbXUnVhbkc1c8g/exec';
+
+        // ------------------ 導航與視圖切換 ------------------
+
+        const formContent = document.getElementById('form-content');
+        const dashboardContent = document.getElementById('dashboard-content');
+        const containerBody = document.body;
+        const navButtons = document.querySelectorAll('.nav-button');
+
+        function switchView(viewName) {
+            // 切換主容器的 body class 以改變佈局和 header 顯示
+            containerBody.className = viewName + '-view';
+
+            // 顯示/隱藏內容區塊
+            formContent.classList.toggle('active', viewName === 'form');
+            dashboardContent.classList.toggle('active', viewName === 'dashboard');
+
+            // 更新導航按鈕的 active 狀態
+            navButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.getAttribute('data-view') === viewName);
+            });
+            
+            // 如果切換到儀表板，則抓取最新數據
+            if (viewName === 'dashboard') {
+                fetchDashboardData();
+            }
+        }
+
+
+        // ------------------ 儀表板資料獲取與渲染 ------------------
+        
+        async function fetchDashboardData() {
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const totalCard = document.getElementById('total-card');
+            const titlesChart = document.getElementById('titles-chart');
+            const refreshmentsChart = document.getElementById('refreshments-chart');
+            const totalRegistrations = document.getElementById('total-registrations');
+            
+            // 設置載入中狀態
+            loadingIndicator.textContent = '載入數據中...';
+            loadingIndicator.style.backgroundColor = '#f0ad4e';
+            loadingIndicator.style.display = 'block';
+            totalCard.style.display = 'none';
+            titlesChart.style.display = 'none';
+            refreshmentsChart.style.display = 'none';
+
+            try {
+                // 使用 GET 請求 Apps Script
+                const response = await fetch(APPS_SCRIPT_URL, { method: 'GET' });
+                
+                // 檢查是否是 404/500 等錯誤
+                if (!response.ok) {
+                    throw new Error(`HTTP 錯誤: ${response.status} ${response.statusText}`);
+                }
+
+                const result = await response.json();
+
+                if (result.result === 'success' && result.data) {
+                    const data = result.data;
+                    
+                    // 1. 渲染總人數
+                    totalRegistrations.textContent = data.total;
+                    totalCard.style.display = 'block';
+
+                    if (data.total > 0) {
+                        // 2. 渲染職稱分佈圖表
+                        renderBarChart(data.titles, data.total, 'titles-chart-list');
+                        titlesChart.style.display = 'block';
+
+                        // 3. 渲染點心需求圖表
+                        renderBarChart(data.refreshments, data.total, 'refreshments-chart-list');
+                        refreshmentsChart.style.display = 'block';
+                        
+                        // 載入成功，隱藏載入提示
+                        loadingIndicator.style.display = 'none';
+
+                    } else {
+                        // 處理無資料情況
+                        loadingIndicator.textContent = '目前尚無報名資料。';
+                        loadingIndicator.style.backgroundColor = 'var(--color-primary)';
+                    }
+                    
+                } else {
+                     // 處理 Apps Script 回傳的 JSON 錯誤
+                     const errorMessage = result.message || 'Apps Script 回傳未知錯誤，請檢查 Code.gs 執行紀錄。';
+                     loadingIndicator.textContent = '資料載入失敗: ' + errorMessage;
+                     loadingIndicator.style.backgroundColor = 'var(--color-red-danger)';
+                     console.error('Apps Script JSON 錯誤:', result);
+                }
+
+            } catch (error) {
+                // 處理網路連線或非 JSON 錯誤 (例如 Apps Script 部署錯誤頁面)
+                loadingIndicator.textContent = '連線或部署錯誤！請確認 Apps Script 部署為 Web App，且存取權限設為「任何人」。';
+                loadingIndicator.style.backgroundColor = 'var(--color-red-danger)';
+                console.error('Fetching dashboard data error:', error);
+            }
+        }
+        
+        /**
+         * 渲染單一的水平條狀圖表
+         * @param {Object} counts - 鍵值對, e.g., {'醫師': 5, '護理師': 3}
+         * @param {number} total - 總數
+         * @param {string} listId - 渲染清單的 ID
+         */
+        function renderBarChart(counts, total, listId) {
+            const list = document.getElementById(listId);
+            list.innerHTML = '';
+            
+            if (total === 0) return;
+
+            // 將物件轉換為陣列並按數量排序 (降序)
+            const sortedCounts = Object.entries(counts)
+                .sort(([, a], [, b]) => b - a);
+
+            sortedCounts.forEach(([label, count]) => {
+                if (count === 0) return;
+
+                const percentage = (count / total) * 100;
+                
+                const listItem = document.createElement('li');
+                listItem.className = 'chart-bar-item';
+                
+                // 為了讓百分比數字能在條上顯示，條的最小寬度設定為10%
+                const barWidth = Math.max(percentage, 10); 
+                
+                listItem.innerHTML = `
+                    <div class="chart-bar-label">${label} (${count} 人)</div>
+                    <div class="chart-bar-wrapper">
+                        <div class="chart-bar" style="width: ${barWidth.toFixed(1)}%;">
+                            <span class="chart-bar-count">${percentage.toFixed(1)}%</span>
+                        </div>
+                    </div>
+                `;
+                list.appendChild(listItem);
+            });
+        }
+
+
+        // ------------------ 報名表單提交 (保留原邏輯) ------------------
+
+        document.getElementById('registration-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const submitButton = document.querySelector('.submit-button');
+            const originalButtonText = submitButton.textContent;
+            
+            submitButton.textContent = '提交中... 請稍候';
+            submitButton.style.backgroundColor = '#f0ad4e';
+            submitButton.disabled = true;
+
+            const form = e.target;
+            const formData = new FormData(form);
+            
+            try {
+                const response = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: formData,
+                });
+                
+                const result = await response.json();
+
+                if (result.result === 'success') {
+                    submitButton.textContent = '✅ 報名成功！';
+                    submitButton.style.backgroundColor = 'var(--color-success)'; 
+                    form.reset(); 
+                } else {
+                    submitButton.textContent = '❌ 報名失敗 (伺服器錯誤)';
+                    submitButton.style.backgroundColor = 'var(--color-red-danger)';
+                    console.error('Apps Script 錯誤:', result.message);
+                }
+
+            } catch (error) {
+                submitButton.textContent = '❌ 報名失敗 (網路錯誤)';
+                submitButton.style.backgroundColor = 'var(--color-red-danger)';
+                console.error('提交網路錯誤:', error);
+            }
+
+            setTimeout(() => {
+                 submitButton.textContent = originalButtonText;
+                 submitButton.style.backgroundColor = 'var(--color-accent)';
+                 submitButton.disabled = false;
+            }, 3000);
+        });
+
+        // ------------------ Canvas 數據流動視覺化 (保留原邏輯) ------------------
+        
+        const canvas = document.getElementById('data-canvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.querySelector('.container');
+
+        const ACCENT_COLOR = 'rgba(0, 162, 151, 0.8)'; // 湖水綠 (半透明)
+        const NODE_COLOR = 'rgba(0, 77, 128, 0.6)'; // 深藍 (半透明)
+        
+        let nodes = [];
+        const numNodes = 30;
+        const maxDist = 80;
+
+        function resizeCanvas() {
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        function initNodes() {
+            nodes = [];
+            for (let i = 0; i < numNodes; i++) {
+                nodes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.5,
+                    vy: (Math.random() - 0.5) * 0.5,
+                    radius: 1.5
+                });
+            }
+        }
+
+        function drawLines() {
+            ctx.lineWidth = 1;
+            for (let i = 0; i < numNodes; i++) {
+                for (let j = i + 1; j < numNodes; j++) {
+                    const dx = nodes[i].x - nodes[j].x;
+                    const dy = nodes[i].y - nodes[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < maxDist) {
+                        const alpha = 1 - dist / maxDist;
+                        ctx.strokeStyle = ACCENT_COLOR.replace('0.8', alpha * 0.4); 
+                        ctx.beginPath();
+                        ctx.moveTo(nodes[i].x, nodes[i].y);
+                        ctx.lineTo(nodes[j].x, nodes[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function drawNodes() {
+            ctx.fillStyle = NODE_COLOR;
+            for (const node of nodes) {
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function updateNodes() {
+            for (const node of nodes) {
+                node.x += node.vx;
+                node.y += node.vy;
+
+                if (node.x < 0 || node.x > canvas.width) node.vx *= -1;
+                if (node.y < 0 || node.y > canvas.height) node.vy *= -1;
+
+                node.x = Math.min(Math.max(node.x, 0), canvas.width);
+                node.y = Math.min(Math.max(node.y, 0), canvas.height);
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            updateNodes();
+            drawLines();
+            drawNodes();
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = function() {
+            resizeCanvas();
+            initNodes();
+            animate();
+            // 確保網頁載入時顯示報名表單
+            switchView('form');
+        }
+        window.addEventListener('resize', () => {
+             resizeCanvas();
+             initNodes(); 
+        });
+    </script>
+</body>
+</html>
